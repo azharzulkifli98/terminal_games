@@ -1,18 +1,36 @@
 /*
 Implements the free cell tableau behavior
 */
+
 use crate::freecell_card::*;
 
 use std::fs::File;
 use std::io;
 use std::io::BufRead;
 
+#[derive(Clone, Eq, PartialEq, Hash)]
+pub struct BoardKey {
+    pockets: Vec<FreeCellCard>,
+    piles: [Vec<FreeCellCard>; 8],
+    foundations: [FreeCellCard; 4],
+}
+
+impl BoardKey {
+    pub fn from_board(board: &FreeCellBoard) -> Self {
+        Self {
+            pockets: board.pockets.clone(),
+            piles: board.piles.clone(),
+            foundations: board.foundations,
+        }
+    }
+}
+
 #[derive(Clone, Eq, PartialEq)]
 pub struct FreeCellBoard {
     pub pockets: Vec<FreeCellCard>,
     pub piles: [Vec<FreeCellCard>; 8],
     pub foundations: [FreeCellCard; 4],
-    pub moves_history: Vec<String>
+    pub moves_history: Vec<FreeCellMove>
 }
 
 impl FreeCellBoard {
@@ -39,7 +57,7 @@ impl FreeCellBoard {
             pockets: Vec::<FreeCellCard>::new(),
             piles: all_piles,
             foundations: starting_foundations,
-            moves_history: Vec::<String>::new()
+            moves_history: Vec::<FreeCellMove>::new()
         }
     }
         
@@ -51,7 +69,7 @@ impl FreeCellBoard {
         }
     }
 
-    pub fn get_heuristic(&self) -> usize {
+    pub fn get_unordered_pairs(&self) -> usize {
         let mut unordered_pairs = 0;
         for i in 0..8 {
             if !self.piles[i].is_empty() {
@@ -63,6 +81,12 @@ impl FreeCellBoard {
             }
         }
 
+        return unordered_pairs;
+    }
+
+    pub fn get_heuristic(&self) -> usize {
+        let unordered_pairs = self.get_unordered_pairs();
+
         let mut foundation_cards = 0;
         for suit in 0..4 {
             let foundation_card = self.foundations[suit];
@@ -73,9 +97,8 @@ impl FreeCellBoard {
             }
         }
 
-        // heuristic is h (how many cards left on board) + g (how many moves to get here)
-        // return 104 - (2*foundation_cards) + unordered_pairs + self.moves_history.len();
-        return 52 - foundation_cards + unordered_pairs + self.moves_history.len();
+        // heuristic is h (how many cards left on board), leaving out g (current move list)
+        return (52 - foundation_cards) + (unordered_pairs * 2);
     }
 
     fn move_card_pile_to_pile(&mut self, start_row: usize, end_row: usize) {
@@ -124,7 +147,7 @@ impl FreeCellBoard {
             MoveCategory::CascadeToCascade => self.move_card_pile_to_pile(card_move.start_index, card_move.end_index)
         }
         
-        self.moves_history.push(card_move.to_string());
+        self.moves_history.push(card_move);
     }
 }
 

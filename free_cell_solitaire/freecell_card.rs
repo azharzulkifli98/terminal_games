@@ -9,6 +9,7 @@ pub static RANKS: [char; 15] = ['-', 'A', '2', '3', '4', '5', '6', '7', '8', '9'
 static REDS: &str = "DH";
 static BLACKS: &str = "SC";
 
+#[derive(Copy, Clone, Eq, PartialEq)]
 pub enum MoveCategory {
     FreecellToFoundation,
     CascadeToFoundation,
@@ -17,12 +18,13 @@ pub enum MoveCategory {
     CascadeToCascade
 }
 
-#[derive(Copy, Clone, Eq, PartialEq)]
+#[derive(Copy, Clone, Eq, PartialEq, Hash)]
 pub struct FreeCellCard {
     pub suit: char,
     pub rank: char
 }
 
+#[derive(Copy, Clone, Eq, PartialEq)]
 pub struct FreeCellMove {
     pub start_index: usize,
     pub end_index: usize,
@@ -52,7 +54,7 @@ pub fn is_unordered(front_card: &FreeCellCard, back_card: &FreeCellCard) -> bool
     let index_a = RANKS.iter().position(|&r| r == rank_a).unwrap();
     let index_b = RANKS.iter().position(|&r| r == rank_b).unwrap();
 
-    return index_a > index_b;
+    return index_a < index_b;
 }
 
 pub fn is_foundation_valid(front_card: &FreeCellCard, back_card: &FreeCellCard) -> bool {

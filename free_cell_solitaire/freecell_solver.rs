@@ -1,22 +1,24 @@
 /*
 Implements the A * search algorithm for a solution
 */
+
 use crate::freecell_board::*;
 use crate::freecell_card::*;
 
 use std::collections::BinaryHeap;
+use std::collections::HashSet;
 use std::cmp::Ordering;
 
 #[derive(Clone, Eq, PartialEq)]
 struct GameState
 {
     board: FreeCellBoard,
-    heuristic: usize
+    heuristic: usize,
+    unordered_pairs: usize
 }
 
 // The priority queue depends on `Ord`.
-// Explicitly implement the trait so the queue becomes a min-heap
-// instead of a max-heap.
+// Explicitly implement the trait so the queue becomes a min-heap instead of a max-heap.
 impl Ord for GameState {
     fn cmp(&self, other: &Self) -> Ordering {
         // Notice that we flip the ordering on costs.
@@ -130,29 +132,47 @@ pub fn show_solution_for(game_board: FreeCellBoard) {
     let mut priority_queue: BinaryHeap<GameState> = BinaryHeap::new();
     priority_queue.push(GameState {
         board: game_board.clone(),
-        heuristic: game_board.get_heuristic()
+        heuristic: game_board.get_heuristic(),
+        unordered_pairs: game_board.get_unordered_pairs()
     });
 
     let mut iteration = 0;
+    let mut visited: HashSet<BoardKey> = HashSet::new();
 
     while !priority_queue.is_empty() {
         let current_game_state = priority_queue.pop().unwrap();
-        println!("{}", current_game_state.heuristic);
+        visited.insert(BoardKey::from_board(&game_board)); // dont want to visit the same boards over and over
+        println!("{}", current_game_state.unordered_pairs);
         iteration += 1;
 
-        if current_game_state.board.moves_history.len() == current_game_state.heuristic { // win condition whenn total distance is the current distance
+        if current_game_state.unordered_pairs == 0 { // win condition is just to get all cards in order
             current_game_state.board.print_full_board();
-            println!("CELEBRATE! {:?}", current_game_state.board.moves_history);
+            println!(
+                "CELEBRATE! {}",
+                current_game_state
+                    .board
+                    .moves_history
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            );
+
             println!("number of iterations: {}", iteration);
             return;
         } else {
             for valid_card_move in get_all_valid_moves(&current_game_state.board) {
                 let mut next_board = current_game_state.board.clone();
                 next_board.handle_card_move(valid_card_move);
+
+                if !visited.insert(BoardKey::from_board(&next_board)) {
+                    continue;
+                }
                 
                 priority_queue.push(GameState {
                     board: next_board.clone(),
-                    heuristic: next_board.get_heuristic()
+                    heuristic: next_board.get_heuristic(),
+                    unordered_pairs: next_board.get_unordered_pairs()
                 });
             }
         }
