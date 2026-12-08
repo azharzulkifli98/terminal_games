@@ -46,6 +46,7 @@ fn get_all_valid_moves(board: &FreeCellBoard) -> Vec<FreeCellMove> {
         for i in 0..board.pockets.len() {
             if is_foundation_valid(&board.pockets[i], &foundation_card) {
                 valid_moves.push(FreeCellMove {
+                    card: board.pockets[i],
                     start_index: i,
                     end_index: suit,
                     category: MoveCategory::FreecellToFoundation
@@ -57,6 +58,7 @@ fn get_all_valid_moves(board: &FreeCellBoard) -> Vec<FreeCellMove> {
             let column_card = board.piles[i].last();
             if column_card.is_some() && is_foundation_valid(&column_card.unwrap(), &foundation_card) {
                 valid_moves.push(FreeCellMove {
+                    card: *column_card.unwrap(),
                     start_index: i,
                     end_index: suit,
                     category: MoveCategory::CascadeToFoundation
@@ -70,6 +72,7 @@ fn get_all_valid_moves(board: &FreeCellBoard) -> Vec<FreeCellMove> {
         if board.piles[i].is_empty() { // anything can go here
             for j in 0..board.pockets.len() {
                 valid_moves.push(FreeCellMove {
+                    card: board.pockets[j],
                     start_index: j,
                     end_index: i,
                     category: MoveCategory::FreecellToCascade
@@ -79,6 +82,7 @@ fn get_all_valid_moves(board: &FreeCellBoard) -> Vec<FreeCellMove> {
             for j in 0..8 {
                 if i != j && !board.piles[j].is_empty() {
                     valid_moves.push(FreeCellMove {
+                        card: *board.piles[j].last().unwrap(),
                         start_index: j,
                         end_index: i,
                         category: MoveCategory::CascadeToCascade
@@ -91,6 +95,7 @@ fn get_all_valid_moves(board: &FreeCellBoard) -> Vec<FreeCellMove> {
             for j in 0..board.pockets.len() {
                 if is_cascade_valid(&board.pockets[j], &back_card) {
                     valid_moves.push(FreeCellMove {
+                        card: board.pockets[j],
                         start_index: j,
                         end_index: i,
                         category: MoveCategory::FreecellToCascade
@@ -102,6 +107,7 @@ fn get_all_valid_moves(board: &FreeCellBoard) -> Vec<FreeCellMove> {
                 let front_card = board.piles[j].last();
                 if i != j && front_card.is_some() && is_cascade_valid(&front_card.unwrap(), &back_card) {
                     valid_moves.push(FreeCellMove {
+                        card: *board.piles[j].last().unwrap(),
                         start_index: j,
                         end_index: i,
                         category: MoveCategory::CascadeToCascade
@@ -116,6 +122,7 @@ fn get_all_valid_moves(board: &FreeCellBoard) -> Vec<FreeCellMove> {
         for i in 0..8 {
             if !board.piles[i].is_empty() {
                 valid_moves.push(FreeCellMove {
+                    card: *board.piles[i].last().unwrap(),
                     start_index: i,
                     end_index: 0, // doesn't matter for this one
                     category: MoveCategory::CascadeToFreecell
@@ -142,21 +149,15 @@ pub fn show_solution_for(game_board: FreeCellBoard) {
     while !priority_queue.is_empty() {
         let current_game_state = priority_queue.pop().unwrap();
         visited.insert(BoardKey::from_board(&game_board)); // dont want to visit the same boards over and over
-        println!("{}", current_game_state.unordered_pairs);
+        // println!("{}", current_game_state.unordered_pairs);
         iteration += 1;
 
         if current_game_state.unordered_pairs == 0 { // win condition is just to get all cards in order
             current_game_state.board.print_full_board();
-            println!(
-                "CELEBRATE! {}",
-                current_game_state
-                    .board
-                    .moves_history
-                    .iter()
-                    .map(ToString::to_string)
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            );
+            println!("SOLUTION FOUND!");
+            for (idx, mv) in current_game_state.board.moves_history.iter().enumerate() {
+                println!("{:2}. {}", idx + 1, mv);
+            }
 
             println!("number of iterations: {}", iteration);
             return;
@@ -168,11 +169,14 @@ pub fn show_solution_for(game_board: FreeCellBoard) {
                 if !visited.insert(BoardKey::from_board(&next_board)) {
                     continue;
                 }
+
+                let heuristic = next_board.get_heuristic();
+                let unordered_pairs = next_board.get_unordered_pairs();
                 
                 priority_queue.push(GameState {
-                    board: next_board.clone(),
-                    heuristic: next_board.get_heuristic(),
-                    unordered_pairs: next_board.get_unordered_pairs()
+                    board: next_board,
+                    heuristic: heuristic,
+                    unordered_pairs: unordered_pairs
                 });
             }
         }

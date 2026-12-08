@@ -17,8 +17,10 @@ pub struct BoardKey {
 
 impl BoardKey {
     pub fn from_board(board: &FreeCellBoard) -> Self {
+        let mut pockets = board.pockets.clone();
+        pockets.sort();
         Self {
-            pockets: board.pockets.clone(),
+            pockets: pockets,
             piles: board.piles.clone(),
             foundations: board.foundations,
         }
@@ -167,8 +169,8 @@ pub fn get_board_from_file(file_path: &str) -> Result<FreeCellBoard, io::Error> 
         let tangible: Vec<String> = column.iter().map(|&x| x.into()).collect(); // not sure why we need this
         for card in tangible.iter() {
             let value = FreeCellCard {
-                suit: card.chars().nth(0).unwrap(),
-                rank: card.chars().nth(1).unwrap()
+                rank: card.chars().nth(0).unwrap(),
+                suit: card.chars().nth(1).unwrap()
             };
             new_board.piles[i].push(value);
         }

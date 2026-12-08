@@ -18,7 +18,7 @@ pub enum MoveCategory {
     CascadeToCascade
 }
 
-#[derive(Copy, Clone, Eq, PartialEq, Hash)]
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Ord, PartialOrd)]
 pub struct FreeCellCard {
     pub suit: char,
     pub rank: char
@@ -26,6 +26,7 @@ pub struct FreeCellCard {
 
 #[derive(Copy, Clone, Eq, PartialEq)]
 pub struct FreeCellMove {
+    pub card: FreeCellCard,
     pub start_index: usize,
     pub end_index: usize,
     pub category: MoveCategory
@@ -67,18 +68,29 @@ pub fn is_cascade_valid(front_card: &FreeCellCard, back_card: &FreeCellCard) -> 
 
 impl fmt::Debug for FreeCellCard {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        return write!(f, "{}{}", self.suit, self.rank);
+        return write!(f, "{}{}", self.rank, self.suit);
+    }
+}
+
+impl fmt::Display for FreeCellCard {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        return write!(f, "{}{}", self.rank, self.suit);
     }
 }
 
 impl fmt::Debug for FreeCellMove {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match &self.category {
-            MoveCategory::FreecellToFoundation => return write!(f, "FC~FD"),
-            MoveCategory::CascadeToFoundation => return write!(f, "{}~FD", self.start_index),
-            MoveCategory::FreecellToCascade => return write!(f, "FC~{}", self.end_index),
-            MoveCategory::CascadeToFreecell => return write!(f, "{}~FC", self.start_index),
-            MoveCategory::CascadeToCascade => write!(f, "{}~{}", self.start_index, self.end_index)
+            MoveCategory::FreecellToFoundation =>
+                return write!(f, "{} (freecell -> foundation)", self.card),
+            MoveCategory::CascadeToFoundation =>
+                return write!(f, "{} (col {}    -> foundation)", self.card, self.start_index+1),
+            MoveCategory::FreecellToCascade =>
+                return write!(f, "{} (freecell -> col {})", self.card, self.end_index+1),
+            MoveCategory::CascadeToFreecell =>
+                return write!(f, "{} (col {}    -> freecell)", self.card, self.start_index+1),
+            MoveCategory::CascadeToCascade =>
+                write!(f, "{} (col {}    -> col {})", self.card, self.start_index+1, self.end_index+1)
         }
     }
 }
@@ -86,11 +98,16 @@ impl fmt::Debug for FreeCellMove {
 impl fmt::Display for FreeCellMove {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match &self.category {
-            MoveCategory::FreecellToFoundation => return write!(f, "FC~FD"),
-            MoveCategory::CascadeToFoundation => return write!(f, "{}~FD", self.start_index),
-            MoveCategory::FreecellToCascade => return write!(f, "FC~{}", self.end_index),
-            MoveCategory::CascadeToFreecell => return write!(f, "{}~FC", self.start_index),
-            MoveCategory::CascadeToCascade => write!(f, "{}~{}", self.start_index, self.end_index)
+            MoveCategory::FreecellToFoundation =>
+                return write!(f, "{} (freecell -> foundation)", self.card),
+            MoveCategory::CascadeToFoundation =>
+                return write!(f, "{} (col {}    -> foundation)", self.card, self.start_index+1),
+            MoveCategory::FreecellToCascade =>
+                return write!(f, "{} (freecell -> col {})", self.card, self.end_index+1),
+            MoveCategory::CascadeToFreecell =>
+                return write!(f, "{} (col {}    -> freecell)", self.card, self.start_index+1),
+            MoveCategory::CascadeToCascade =>
+                write!(f, "{} (col {}    -> col {})", self.card, self.start_index+1, self.end_index+1)
         }
     }
 }
